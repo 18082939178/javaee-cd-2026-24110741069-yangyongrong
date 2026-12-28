@@ -1,159 +1,286 @@
-# 班级学生成绩管理系统
+# 班级学生成绩管理系统（StudentScoreManager）
 
-JavaEE 期末课程设计：**教师录入成绩 / 学生查询成绩 / 平均分与及格率统计**
+> 《Java EE 及高级开发课程设计》课程设计成果 —— 教师录入与管理成绩、学生查询本人成绩、按课程/班级统计平均分与及格率。
 
 | 项 | 内容 |
 |---|---|
-| 课程 | Java EE 程序设计实验（期末课程设计） |
-| 作者 | 杨泳荣 |
+| 课程 | Java EE 及高级开发课程设计（课程编号 I123S00102，3 学分，第 5–16 周） |
+| 题目 | 班级学生成绩管理系统 |
+| 抽题编号 | 见《选题确认单》（题库编号以任课教师下发的确认单为准，本文不臆造） |
+| 姓名 | 杨泳荣 |
 | 学号 | 24110741069 |
 | 班级 | 软工二班 |
-| 技术基线 | Java EE 8（javax）+ Servlet/JSP + JDBC + MySQL 8.0 + Tomcat 9 |
-| **仓库地址** | **https://github.com/18082939178/javaee-cd-2026-24110741069-yangyongrong** |
+| 院系 | 昆明学院 信息工程学院 软件工程专业 2024 级 |
+| 任课教师 | 骆霄 |
+| 仓库地址 | https://github.com/18082939178/javaee-cd-2026-24110741069-yangyongrong |
+| 仓库命名规则 | `javaee-cd-{年份}-{学号}-{姓名拼音}` |
+| 技术基线 | Java EE 8（`javax.servlet`）+ Servlet/JSP/JSTL + JDBC + MySQL 8.0 + Tomcat 9 + Maven |
+| 当前版本 | v1.0（答辩版本） |
 
-## 文档导航
+---
 
-| 文档 | 路径 | 内容 |
+## 一、文档导航
+
+按课程《设计方案》表 3 的目录要求组织，全部交付文档如下：
+
+| 类别 | 文档 | 路径 | 内容 |
+|---|---|---|---|
+| 总览 | 本文件 | `README.md` | 题目、技术栈、运行步骤、目录说明、AI 使用声明 |
+| 需求 | 需求规格说明书 | `docs/需求/需求规格说明书.md` | 系统边界、用例图、15 个用例、主流程与异常流程、FR-01~FR-34、BR-01~08、NFR-01~07、E-01~E-12、需求追溯矩阵、验收标准 |
+| 设计 | 架构设计说明书 | `docs/设计/架构设计说明书.md` | 分层/模块/部署图、10 条 ADR（含被否决方案与代价）、类职责、时序流程、分层检查命令、扩展性分析 |
+| 设计 | 数据库设计说明书 | `docs/设计/数据库设计说明书.md` | ER 图、4 表字段明细、约束与索引、范式分析、阈值双位置标注、数据量估算 |
+| 设计 | 接口清单 | `docs/设计/接口清单.md` | 10 个端点契约、统一错误结构、错误码与文案表、请求响应示例 |
+| 测试 | 测试用例集 | `docs/测试/测试用例集.md` | 45 条功能用例 + 9 条安全用例，与 FR/SEC 编号一一对应 |
+| 测试 | 测试报告 | `docs/测试/测试报告.md` | 环境、本轮 29 条实测明细、统计页真实数值、静态检查、未覆盖项声明 |
+| 测试 | 缺陷登记与回归记录 | `docs/测试/缺陷登记与回归记录.md` | DEF-01~07，含 1 个代码缺陷的修复与回归、5 处文档不一致的修正 |
+| 测试 | 安全自查表 | `docs/测试/安全自查表.md` | 12 项检查，含 3 项中危如实声明与改进路径 |
+| 答辩 | 答辩演示脚本 | `docs/答辩/答辩演示脚本.md` | 分段时间、演示路径、话术要点、可能被追问的问题 |
+| 答辩 | AI 使用说明 | `docs/答辩/AI使用说明.md` | L1/L2/L3 分级、本项目的 AI 使用边界、未采纳建议 |
+| 总结 | 工程总结报告 | `docs/工程总结报告.md` | 目标达成、质量问题、设计取舍、可复用经验 |
+| 运维 | 部署说明 | `docs/部署说明.md` | 从零部署五步、同机多实例端口改法、11 条故障分支与验证口径 |
+| 运维 | 环境配置说明 | `docs/环境配置说明.md` | IDEA 导入、Tomcat 配置、JDK 与编码设置 |
+| 记录 | AI 使用日志 | `AI_LOG.md` | 分阶段 AI 协作记录、版本冲突记录、未采纳建议及原因 |
+| 数据 | 数据库脚本 | `db/01_schema.sql`、`db/02_init_data.sql` | 建库建表 + 初始化数据（分开，便于重复初始化） |
+| 归档 | 实验报告 | `实验报告/` | 本学期 8 次实验报告原件 |
+
+---
+
+## 二、技术栈
+
+| 层 | 技术选型 | 选择理由（详见 ADR） |
 |---|---|---|
-| 需求文档 | [docs/需求文档.md](docs/需求文档.md) | 角色权限、用例清单、功能需求（FR）、业务规则（BR）、非功能需求、验收标准 |
-| 架构与数据库设计 | [docs/架构与数据库设计.md](docs/架构与数据库设计.md) | 分层架构、包职责、关键流程、ER 与表结构、约束索引、安全设计、部署视图 |
-| AI 使用日志 | [AI_LOG.md](AI_LOG.md) | AI 辅助的分阶段记录、prompt/输出/人工修改/运行验证四段留证、版本冲突记录 |
-| 数据库脚本 | [sql/student_score.sql](sql/student_score.sql) | 建库、4 张表、唯一键与外键约束、测试数据 |
-| 部署指南 | [DEPLOY.md](DEPLOY.md) | 从零部署步骤、同机多实例端口改法、11 条故障分支与验证口径 |
+| 表示层 | JSP + JSTL + EL + CSS（无前端框架） | 课程要求体现服务端渲染与 JSTL 使用（ADR-005） |
+| 控制层 | Servlet 3.0+ 注解配置（`@WebServlet`），10 个 Servlet | 避免 web.xml 冗长，注解更直观 |
+| 鉴权 | `Filter` 统一拦截（`@WebFilter("/*")`） | 一处控制全部路径，避免每个 Servlet 重复判权限（ADR-004） |
+| 数据访问 | JDBC + DAO 模式，全部 `PreparedStatement` | 课程要求手写 JDBC，不使用 ORM/连接池（ADR-003） |
+| 数据库 | MySQL 8.0（`utf8mb4`） | 实验室统一版本 |
+| 容器 | Tomcat 9.0.x（Servlet 4.0，`javax` 命名空间） | 与实验室一致；Tomcat 10+ 的 `jakarta` 会导致 war 无法部署（ADR-002） |
+| 构建 | Maven，打包 war | 一条命令出可部署产物 |
+| JDK | 8（编译目标 1.8） | 实验室 JDK 基线 |
 
-## 项目简介
+---
 
-面向高校课程的成绩管理 Web 应用。教师登录后可维护学生与课程、按课程/班级录入成绩并查看统计；学生用学号登录，只看本人成绩与班级排名。系统采用 Servlet + JSP + JDBC 的 Java EE 8 分层结构，包含登录鉴权、事务写入、CSV 导出与健康检查，以 war 包部署到 Tomcat 9。
+## 三、环境要求
 
-## 技术栈
+| 组件 | 版本 | 说明 |
+|---|---|---|
+| JDK/JRE | 1.8 | 本项目基于 Java EE 8，需 `javax` 环境 |
+| Maven | 3.6+ | 构建 war |
+| MySQL | 8.0 | 库名 `student_score` |
+| Tomcat | **9.0.x** | ⚠️ 不要用 Tomcat 10+，它改用 `jakarta.*`，本项目 war 会 404 |
 
-| 层 | 技术 |
-|---|---|
-| 表示层 | JSP + JSTL/EL + CSS |
-| 控制层 | Servlet（注解配置） |
-| 数据访问层 | JDBC + DAO 模式 |
-| 数据库 | MySQL 8.0 |
-| 构建 | Maven（war 包） |
-| 运行 | Tomcat 9（Servlet 4.0，javax 命名空间） |
+---
 
-## 环境要求
-
-- JDK 8 及以上
-- Maven 3.6+
-- MySQL 8.0
-- Tomcat 9（**注意：Tomcat 10+ 使用 jakarta 命名空间，本项目基于 javax，请使用 Tomcat 9**）
-- 开发工具：IDEA（推荐）或 Eclipse
-
-## 快速运行步骤
+## 四、运行步骤
 
 ### 1. 初始化数据库
 
-打开 MySQL 命令行或 Navicat，执行：
+按顺序执行两个脚本（拆开的好处：改初始化数据不必重建表）：
 
-```sql
-source D:/路径/StudentScoreManager/sql/student_score.sql
+```bash
+# 建库建表（含索引、外键、注释）
+mysql -u root -p < db/01_schema.sql
+
+# 初始化数据（20 条成绩、4 门课、2 个班、6 个账号）
+mysql -u root -p student_score < db/02_init_data.sql
 ```
 
-或直接复制 `sql/student_score.sql` 的全部内容到 MySQL 中执行。
-脚本会自动创建数据库 `student_score`、4 张表并插入测试数据。
+也可以在 Navicat / MySQL Workbench 里打开这两个文件依次执行。两个脚本都是可重复执行的幂等写法（建表用 `IF NOT EXISTS`，初始化数据先清后插）。
 
-### 2. 修改数据库连接配置
+### 2. 配置数据库连接
 
-打开 `src/main/java/com/score/util/DBUtil.java`，按你本机的 MySQL 修改用户名和密码（本项目已配置为 root / 123456，若与你本机一致则无需修改）：
+编辑 `src/main/java/com/score/util/DBUtil.java` 三处常量：
 
 ```java
+private static final String URL      = "jdbc:mysql://localhost:3306/student_score?useUnicode=true&characterEncoding=utf8mb4&serverTimezone=Asia/Shanghai&useSSL=false";
 private static final String USERNAME = "root";
-private static final String PASSWORD = "123456";   // 改成你的 MySQL 密码
+private static final String PASSWORD = "123456";   // 改成你的密码
 ```
 
-### 3. 导入 IDEA 并部署
+### 3. 构建 war
 
-1. IDEA → File → Open → 选择本项目目录 `StudentScoreManager`（等待 Maven 下载依赖）
-2. 确保本地 JDK 为 8 或更高：File → Project Structure → Project SDK
-3. 配置 Tomcat：
-   - Run → Edit Configurations → 点 **+** → **Tomcat Server → Local**
-   - Application server 选择你的 Tomcat 9 安装目录
-   - Deployment → 点 **+** → Artifact → 选择 `StudentScoreManager:war exploded`
-   - Application context 填 `/`（或 `/StudentScoreManager`）
-4. 启动 Tomcat，浏览器访问：
-   - `http://localhost:8080/` 或 `http://localhost:8080/StudentScoreManager/`
+```bash
+mvn clean package -DskipTests
+# 产物：target/StudentScoreManager.war
+```
 
-> 不熟悉 IDEA 部署的，也可以在项目根目录执行 `mvn clean package`，
-> 将 `target/StudentScoreManager.war` 复制到 Tomcat 的 `webapps` 目录后启动 Tomcat。
+### 4. 部署到 Tomcat 9
 
-### 4. 测试账号
+```bash
+# 方式 A：拷贝 war 到 webapps（推荐，与生产一致）
+copy target\StudentScoreManager.war %CATALINA_HOME%\webapps\
 
-| 角色 | 用户名 | 密码 |
-|---|---|---|
-| 教师 | teacher01 | 123456 |
-| 学生 | stu001 ~ stu005 | 123456 |
+# 方式 B：IDEA 中配 Tomcat 运行 war exploded（开发时更快）
+```
 
-## 功能清单
+启动 Tomcat（注意 JRE 必须是 1.8）：
+
+```bash
+set JAVA_HOME=C:\Program Files\Java\jdk1.8.0_xxx
+set JRE_HOME=C:\Program Files\Java\jre1.8.0_491
+%CATALINA_HOME%\bin\catalina.bat run
+```
+
+### 5. 验证部署
+
+```bash
+curl http://localhost:8080/StudentScoreManager/health.jsp
+# 期望：STATUS=OK;DB=UP;APP=StudentScoreManager;CONTAINER=Tomcat9;TIME=...
+```
+
+`DB=UP` 表示容器与数据库都通了。若 `DB=DOWN`，先查 MySQL 是否启动、账号密码是否改对。
+
+### 6. 登录
+
+浏览器打开 `http://localhost:8080/StudentScoreManager/login`，用下方测试账号登录。
+
+---
+
+## 五、测试账号
+
+| 角色 | 用户名 | 初始密码 | 说明 |
+|---|---|---|---|
+| 教师 | `teacher01` | `123456` | 张老师，可管理学生/课程/成绩、查看统计、导出 CSV |
+| 学生 | `stu001` ~ `stu005` | `123456` | 王小明、李小红、赵大勇、陈静怡、刘子豪，只看本人成绩 |
+
+> 密码在库中以 MD5 存储；首次登录后可在「修改密码」页改成自己的密码。
+
+---
+
+## 六、功能清单
 
 **教师端**
-- 成绩录入：选择学生、课程、学期，录入 0~100 分（同学生同课程同学期防重复）
-- 成绩管理：按课程 / 班级筛选查看，支持修改、删除；**一键导出 CSV（Excel 可直接打开，中文不乱码）**
-- 成绩统计：按课程 / 按班级统计平均分、及格率（≥60）、优秀率（≥90）、最高分、最低分
-- 学生管理：新增（自动创建登录账号，初始密码 123456）、编辑、删除（级联删除成绩和账号）
-- 课程管理：新增、删除课程
+
+| 功能 | 说明 | 对应需求 |
+|---|---|---|
+| 登录 / 登出 | 账号 + 密码 + 图形验证码，验证码一次失效 | FR-01、FR-02、FR-03 |
+| 修改密码 | 校验原密码，新密码 6~20 位，两次一致，不与原密码相同 | FR-04 |
+| 学生管理 | 新增（自动建登录账号，初始密码 123456）、编辑、删除（事务级联删成绩与账号） | FR-10~FR-13 |
+| 课程管理 | 新增、删除（有成绩的课程拒绝删除） | FR-14、FR-15 |
+| 成绩录入 | 选学生/课程/学期，0~100 分，支持两位小数；非数字、越界、重复录入均拦截 | FR-16、FR-17 |
+| 成绩查询 | 按课程、班级筛选 | FR-18 |
+| 成绩修改 / 删除 | 修改后仍受唯一性约束 | FR-19、FR-20 |
+| CSV 导出 | 跟随当前筛选，UTF-8 BOM，Excel 直接打开不乱码，字段含逗号自动转义 | FR-21 |
+| 成绩统计 | 按课程 / 按班级：平均分、及格率、优秀率、最高最低、不及格人数 | FR-22、FR-23 |
+| 成绩段分布 | 五段（<60/60~69/70~79/80~89/90~100）条形图，纯 CSS | FR-24 |
+| 不及格预警 | 顶部提示存在不及格成绩的项目数与人数 | FR-25 |
 
 **学生端**
-- 查询本人各科成绩，标注是否及格
-- 个人统计：已修课程门数、平均分、最高分、最低分、及格门数、个人及格率
 
-## v2 差异化特色功能（加分项）
+| 功能 | 说明 | 对应需求 |
+|---|---|---|
+| 本人成绩 | 只查会话中的 studentId，不接受外部传参；标注是否及格 | FR-30、FR-31 |
+| 个人统计 | 门数、均分、最高、最低、及格门数、及格率 | FR-32 |
+| 班级排名 | 每门课的班内名次，同分按学号小者优先 | FR-33 |
+| 学习预警 | 本人不及格门数提示 | FR-34 |
 
-| 功能 | 说明 |
+**差异化特色（7 项）**
+
+| 特色 | 一句话说明 |
 |---|---|
-| 登录图形验证码 | 4 位去混淆字符（A-Z2-9），带干扰线与噪点，点击图片可刷新，忽略大小写、校验通过即失效 |
-| 修改密码 | 教师/学生通用：原密码 MD5 校验、新密码 6~20 位、两次一致、不与原密码相同 |
-| 成绩导出 CSV | UTF-8 BOM 编码，Excel 直接打开中文不乱码；字段逗号/引号自动转义，跟随当前筛选条件 |
-| 不及格预警 | 成绩列表与统计页实时统计不及格条数并高亮提示；学生端显示个人学习预警 |
-| 成绩段分布可视化 | 统计页按 &lt;60 / 60~69 / 70~79 / 80~89 / 90~100 五段绘制彩色分布条形图（纯 CSS 自绘，无外部依赖） |
-| 学生个人排名 | 每门课程在班级内的名次徽章（第 1 名金牌高亮），同分按学号小者优先 |
-| 界面体验升级 | 深蓝渐变导航/登录页、卡片强调条、按钮 hover 上浮阴影、表格斑马纹、三色提示框 |
+| 图形验证码 | 4 位去混淆字符 + 干扰线，点击刷新，忽略大小写，校验后即失效 |
+| 事务级联删除 | 删学生时成绩与账号一并回滚或一并成功，不留孤儿数据 |
+| CSV 带 BOM | 解决 Excel 打开中文乱码这一常见坑，且做字段转义 |
+| 成绩段可视化 | 不引任何图表库，纯 CSS 画五段条形图，答辩可离线演示 |
+| 班内排名徽章 | 同分规则明确（学号小者优先），不是「并列第 1」这种含糊处理 |
+| 统一中文错误页 | 越权返回 403 仍保留状态码，但给出中文原因与返回入口，不用 Tomcat 英文默认页 |
+| 探活页 | 一条 `curl` 就能判断「容器活着没有 + 数据库通不通」，部署排障的第一步 |
 
-## 目录结构
+---
+
+## 七、目录结构
 
 ```
 StudentScoreManager
-├── pom.xml
-├── sql/student_score.sql          # 建库脚本 + 测试数据
-├── src/main/java/com/score/
-│   ├── entity/                    # User、Student、Course、Score、StatItem
-│   ├── dao/                       # UserDao、StudentDao、CourseDao、ScoreDao
-│   ├── servlet/                   # 登录、成绩、学生、课程、统计、学生端查询
-│   ├── filter/AuthFilter.java     # 登录认证 + 角色权限拦截
-│   └── util/                      # DBUtil（JDBC）、MD5Util
-└── src/main/webapp/
-    ├── login.jsp                  # 登录页
-    ├── css/style.css              # 全局样式
-    ├── teacher/                   # 教师端页面
-    └── student/                   # 学生端页面
+├── README.md                          # 本文件
+├── AI_LOG.md                          # AI 使用日志（分阶段 + 未采纳建议）
+├── pom.xml                            # Maven：war 打包、JDK 1.8、依赖 servlet/jstl/mysql
+├── db/
+│   ├── 01_schema.sql                  # 建库、4 张表、索引、外键、字段注释
+│   └── 02_init_data.sql               # 初始化数据：2 班 / 4 课 / 6 账号 / 20 条成绩
+├── docs/
+│   ├── 需求/需求规格说明书.md
+│   ├── 设计/架构设计说明书.md
+│   ├── 设计/数据库设计说明书.md
+│   ├── 设计/接口清单.md
+│   ├── 测试/测试用例集.md
+│   ├── 测试/测试报告.md
+│   ├── 测试/缺陷登记与回归记录.md
+│   ├── 测试/安全自查表.md
+│   ├── 答辩/答辩演示脚本.md
+│   ├── 答辩/AI使用说明.md
+│   ├── 工程总结报告.md
+│   ├── 部署说明.md
+│   ├── 环境配置说明.md
+│   └── 仓库与令牌说明.md
+├── 实验报告/                          # 本学期 8 份实验报告
+└── src/main/
+    ├── java/com/score/
+    │   ├── entity/                    # User、Student、Course、Score、StatItem
+    │   ├── dao/                       # UserDao、StudentDao、CourseDao、ScoreDao
+    │   ├── servlet/                   # 登录、改密、学生、课程、成绩、统计、导出、学生端
+    │   ├── filter/AuthFilter.java     # 登录校验 + 角色隔离 + 中文 403
+    │   └── util/                      # DBUtil（JDBC）、MD5Util
+    └── webapp/
+        ├── login.jsp、changePwd.jsp、health.jsp
+        ├── css/style.css
+        ├── teacher/                   # 教师端 7 个页面
+        └── student/                   # 学生端 2 个页面
 ```
 
-## 技术要点
+---
 
-- **PreparedStatement** 预编译防 SQL 注入
-- **MD5** 密码加密存储
-- **Filter** 统一登录拦截与角色权限控制（教师/学生页面隔离）
-- **事务** 学生删除、课程删除等跨表操作使用事务保证一致性
-- **JSTL + EL + c:out** 输出转义，防 XSS
+## 八、分支与版本标签
 
-## 部署方式
+按课程《设计方案》要求执行：`main` 为可运行主干，`dev` 为集成分支，功能在 `feature/*` 上开发，经 Pull Request 合入 `dev`，节点验收后再合入 `main`。
 
-从零部署的完整步骤（环境版本、五步命令、同机第二个实例的端口改法、11 条故障分支与验证口径）见 [DEPLOY.md](DEPLOY.md)。
+| 里程碑 | 标签 | 对应状态 |
+|---|---|---|
+| 需求冻结 | `v0.1` | 需求规格说明书 v0.1 定稿，用例与 FR 编号确定 |
+| 架构评审通过 | `v0.2` | ADR、分层图、数据库设计、接口清单齐备 |
+| 中期一 | `v0.3` | 核心闭环（登录→录入→统计）可演示 |
+| 中期版本 | `v0.5` | 导出、排名、预警等特色功能完成 |
+| 答辩版本 | `v1.0` | 文档、测试、安全自查齐全，可部署可演示 |
 
-## 配对部署验证
+提交信息格式：`类型(范围): 说明`，类型取 `feat|fix|refactor|docs|test|chore`，单次提交只做一件事。
 
-| 部署人 | 环境 | 结果 | 证据 |
-|---|---|---|---|
-| 本人（作者机器，独立 Tomcat） | Windows 11 + JRE 1.8.0_491 + Tomcat 9.0.123 + MySQL 8.0.46 | 成功 | `GET /health.jsp` 返回 `STATUS=OK;DB=UP`；局域网 `http://192.168.10.8:8080/StudentScoreManager/health.jsp` 同样 200 |
-| 蒲诗移（同班搭档，24110741060） | Windows 11 + OpenJDK 1.8.0_504 + Tomcat 9.0.85（独立实例 HTTP 8090 / shutdown 8195 / AJP 8199）+ MySQL 8.0.46 | 部分成功 | `git clone` 后 HEAD `08df093`；`deployWAR` 1,468 ms；`health.jsp` 返回 `STATUS=OK;DB=UP;APP=StudentScoreManager;CONTAINER=Tomcat9;TIME=2026-12-01 21:54:26`；`login.jsp` 200；回填新增王小明/JavaEE开发技术/92.0/2025-2026-2，但回传列表截图未覆盖该新增行，待补证 |
+---
 
-搭档侧数据来自蒲诗移 2026-12-01 回传的 `06_回填表_已填.md`、`07_回填结果_已填.txt` 与 `6-2_partner_health.png`；部署过程为手动 `git clone` → `mvn -B clean package` → 复制 war 到独立 Tomcat 9.0.85 → 启动。按“deployWAR 完成行 + health 返回 DB=UP + 新增记录列表可见”三条硬指标，前两条有日志与截图，第三条只有回填文字、截图未见该行，因此记为部分成功，不写成完全成功。
+## 九、AI 工具使用声明
 
-- 构建产物：`target/StudentScoreManager.war`，4,347,752 字节（重建会变）
-- 注意：Maven 打包会写入条目时间戳，**重建后 SHA256 会变**；验收请用“字节数 + class 主版本 52 + deployWAR 完成行”，不要只看哈希。
-- 探活命令：`curl -s http://localhost:8080/StudentScoreManager/health.jsp`
-- 判定标准：部署日志出现 deployWAR 完成行 + health 返回 `DB=UP` + 完成一次真实写操作（新增成绩后列表可见），三条全中才算成功。
+本课程允许使用 AI 编程助手，但要求分级留痕。本项目的声明如下：
+
+| 项 | 声明 |
+|---|---|
+| 工具 | 豆包（桌面端，办公/工作模式） |
+| 使用级别 | **L2（须声明）**：AI 参与生成代码片段与文档草稿，本人逐项审查、修改并在真机验证后才采用 |
+| 未使用的级别 | L3 禁区内容（如伪造运行结果、改写提交时序）一律未做 |
+| 使用范围 | 文档结构化改写、测试用例设计、报错排查思路、SQL 与 JSP 片段初稿 |
+| 不使用范围 | 事务与资源关闭的关键路径、成绩统计 SQL 的最终口径、任何「需要真实发生」的结果数据 |
+| 留痕位置 | [`AI_LOG.md`](AI_LOG.md)：分 9 个阶段记录「时间·工具·目的·提示要点·产出摘要·采纳与修改·运行验证」，另含 8 条与基线冲突的记录与 8 条未采纳建议及原因 |
+| 可核查性 | 报告中出现的每个数值（平均分 76.8、及格率 85.0%、成绩 20 条等）均来自本机部署后的真实页面与 SQL 查询，可用 `docs/测试/测试报告.md` 逐项复现 |
+
+---
+
+## 十、已知限制（如实列出）
+
+| 限制 | 影响 | 若要改进 |
+|---|---|---|
+| 数据库连接未池化 | 并发用户增多时连接建立开销大，极端情况连接耗尽 | 引入 HikariCP，`DBUtil` 改为取连接池连接，改动集中在 1 个类 |
+| 密码 MD5 存储 | 无盐，弱口令可被彩虹表反查 | 换 BCrypt + 每用户盐；课程环境因历史数据一致性保留 MD5（ADR-006） |
+| 验证码无失败次数限制 | 理论上可脚本爆破 | 会话内计数 + 连续失败锁定 5 分钟 |
+| 无 CSRF Token | 依赖内网环境与 SameSite 默认策略 | 过滤器下发 Token，表单隐藏域携带（约 40 行） |
+| 导出 CSV 无「学分」列 | 教务若按学分核对需另查 | 联表带出 `t_course.credit`（DEF-06） |
+
+以上限制在 `docs/设计/架构设计说明书.md`、`docs/测试/安全自查表.md`、`docs/测试/缺陷登记与回归记录.md` 中均有对应条目，不是隐藏项。
+
+---
+
+## 十一、技术要点
+
+- **`PreparedStatement` 全覆盖**：全项目无裸 `Statement`，动态条件只拼接固定片段、参数一律绑定（安全自查 SEC-01）。
+- **`c:out` 转义**：JSP 不出现 `<%= %>` 直出，杜绝 XSS（SEC-02）。
+- **Filter 统一鉴权**：`/teacher/*` 与 `/student/*` 按会话角色隔离，越权返回 403 中文页（SEC-04）。
+- **事务保证一致性**：删学生、删课程等跨表操作在同一次连接内提交或回滚。
+- **SQL 聚合而非内存计算**：统计口径由 `GROUP BY` 完成，避免「取全表再在 Java 里算」的性能与一致性双重问题（ADR-008）。
+- **`.gitignore` 排除凭据**：令牌、`.env`、凭据文件不进仓库（SEC-09）。
