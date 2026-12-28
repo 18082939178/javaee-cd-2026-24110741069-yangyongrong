@@ -2,3 +2,11 @@
 *.iml
 .DS_Store
 .idea/
+
+# 本地凭据与私有配置，严禁提交到仓库
+*.token
+token.txt
+.github-token
+.env
+.env.*
+credentials*.txt
