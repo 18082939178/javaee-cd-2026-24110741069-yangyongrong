@@ -14,6 +14,10 @@
     <div class="card" style="max-width:560px;margin:0 auto;">
         <h2>修改成绩</h2>
 
+        <c:if test="${not empty error}">
+            <div class="error-msg"><c:out value="${error}"/></div>
+        </c:if>
+
         <form action="${pageContext.request.contextPath}/teacher/score?action=update" method="post">
             <input type="hidden" name="id" value="${score.id}">
             <div class="form-group">
@@ -22,11 +26,15 @@
             </div>
             <div class="form-group">
                 <label>课程</label>
-                <input type="text" value="<c:out value="${score.courseName}"/>（学期：<c:out value="${score.term}"/>）" readonly>
+                <input type="text" value="<c:out value="${score.courseName}"/>" readonly>
+            </div>
+            <div class="form-group">
+                <label for="term">学期</label>
+                <input type="text" id="term" name="term" value="<c:out value="${score.term}"/>" required>
             </div>
             <div class="form-group">
                 <label for="score">成绩（0~100）</label>
-                <input type="number" id="score" name="score" min="0" max="100" step="0.5"
+                <input type="number" id="score" name="score" min="0" max="100" step="0.01"
                        value="${score.score}" required>
             </div>
             <button type="submit" class="btn btn-warning">保存修改</button>

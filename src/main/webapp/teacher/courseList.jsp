@@ -16,14 +16,9 @@
             <h2 style="margin:0;border:none;padding:0;">课程管理</h2>
         </div>
 
-        <%
-            Object error = request.getAttribute("error");
-            if (error != null) {
-        %>
-        <div class="error-msg"><%= error %></div>
-        <%
-            }
-        %>
+        <c:if test="${not empty error}">
+            <div class="error-msg"><c:out value="${error}"/></div>
+        </c:if>
 
         <form action="${pageContext.request.contextPath}/teacher/course?action=add" method="post"
               style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;">
@@ -61,7 +56,7 @@
                             <td class="actions">
                                 <a class="btn btn-danger"
                                    href="${pageContext.request.contextPath}/teacher/course?action=delete&id=${c.id}"
-                                   onclick="return confirm('删除课程将同时删除该课程的全部成绩，确定继续吗？');">删除</a>
+                                   onclick="return confirm('确定删除该课程吗？该课程已有成绩时将无法删除。');">删除</a>
                             </td>
                         </tr>
                     </c:forEach>

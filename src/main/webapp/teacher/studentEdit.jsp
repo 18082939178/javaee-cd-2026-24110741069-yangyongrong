@@ -14,11 +14,16 @@
     <div class="card" style="max-width:560px;margin:0 auto;">
         <h2>编辑学生</h2>
 
+        <c:if test="${not empty error}">
+            <div class="error-msg"><c:out value="${error}"/></div>
+        </c:if>
+
         <form action="${pageContext.request.contextPath}/teacher/student?action=update" method="post">
             <input type="hidden" name="id" value="${student.id}">
             <div class="form-group">
                 <label for="studentNo">学号</label>
-                <input type="text" id="studentNo" name="studentNo" required value="${student.studentNo}">
+                <input type="text" id="studentNo" name="studentNo" value="<c:out value="${student.studentNo}"/>" readonly
+                       style="background:#f3f5f8;color:#6b7a8f;">
             </div>
             <div class="form-group">
                 <label for="name">姓名</label>

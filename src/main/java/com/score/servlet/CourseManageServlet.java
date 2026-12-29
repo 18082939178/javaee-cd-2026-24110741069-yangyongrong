@@ -1,6 +1,7 @@
 package com.score.servlet;
 
 import com.score.dao.CourseDao;
+import com.score.dao.ScoreDao;
 import com.score.entity.Course;
 
 import javax.servlet.ServletException;
@@ -19,6 +20,7 @@ import java.util.List;
 public class CourseManageServlet extends HttpServlet {
 
     private final CourseDao courseDao = new CourseDao();
+    private final ScoreDao scoreDao = new ScoreDao();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
@@ -37,9 +39,7 @@ public class CourseManageServlet extends HttpServlet {
 
         switch (action) {
             case "list":
-                List<Course> courses = courseDao.findAll();
-                req.setAttribute("courses", courses);
-                req.getRequestDispatcher("/teacher/courseList.jsp").forward(req, resp);
+                forwardList(req, resp);
                 break;
             case "add":
                 add(req, resp);
@@ -52,6 +52,14 @@ public class CourseManageServlet extends HttpServlet {
         }
     }
 
+    /** 回课程列表页：错误提示随 request 带过去，由 JSP 统一渲染 */
+    private void forwardList(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException {
+        List<Course> courses = courseDao.findAll();
+        req.setAttribute("courses", courses);
+        req.getRequestDispatcher("/teacher/courseList.jsp").forward(req, resp);
+    }
+
     private void add(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
         String courseName = req.getParameter("courseName");
@@ -61,7 +69,14 @@ public class CourseManageServlet extends HttpServlet {
         if (courseName == null || courseName.trim().isEmpty()
                 || teacher == null || teacher.trim().isEmpty()) {
             req.setAttribute("error", "课程名称和任课教师不能为空");
-            req.getRequestDispatcher("/teacher/courseList.jsp").forward(req, resp);
+            forwardList(req, resp);
+            return;
+        }
+        String trimmedName = courseName.trim();
+        if (courseDao.existsByName(trimmedName)) {
+            // FR-14 / E-CRS-01：同名课程不允许重复新增
+            req.setAttribute("error", "课程已存在");
+            forwardList(req, resp);
             return;
         }
         double credit = 1.0;
@@ -74,18 +89,28 @@ public class CourseManageServlet extends HttpServlet {
         }
 
         Course course = new Course();
-        course.setCourseName(courseName.trim());
+        course.setCourseName(trimmedName);
         course.setCredit(credit);
         course.setTeacher(teacher.trim());
         courseDao.insert(course);
         resp.sendRedirect(req.getContextPath() + "/teacher/course?action=list");
     }
 
-    private void delete(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+    private void delete(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException {
         String idStr = req.getParameter("id");
-        if (idStr != null && !idStr.isEmpty()) {
-            courseDao.delete(Long.valueOf(idStr));
+        if (idStr == null || idStr.isEmpty()) {
+            resp.sendRedirect(req.getContextPath() + "/teacher/course?action=list");
+            return;
         }
+        Long id = Long.valueOf(idStr);
+        if (scoreDao.countByCourse(id) > 0) {
+            // FR-15 / E-CRS-02：有成绩的课程不允许删除，课程与成绩都保持原样
+            req.setAttribute("error", "该课程已有成绩，无法删除");
+            forwardList(req, resp);
+            return;
+        }
+        courseDao.delete(id);
         resp.sendRedirect(req.getContextPath() + "/teacher/course?action=list");
     }
 }

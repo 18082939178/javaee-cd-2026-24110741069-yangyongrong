@@ -43,7 +43,7 @@
             </div>
             <div class="form-group">
                 <label for="score">成绩（0~100）</label>
-                <input type="number" id="score" name="score" min="0" max="100" step="0.5" required>
+                <input type="number" id="score" name="score" min="0" max="100" step="0.01" required>
             </div>
             <div class="form-group">
                 <label for="term">学期</label>

@@ -1,4 +1,5 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -12,14 +13,9 @@
         <h1 style="font-size:48px;color:#dc2626;">⚠</h1>
         <h1>页面出错了</h1>
         <p class="sub">请求的页面不存在或服务器发生异常，请返回重试。</p>
-        <%
-            Object msg = request.getAttribute("javax.servlet.error.message");
-            if (msg != null) {
-        %>
-        <p class="sub" style="color:#dc2626;">错误信息：<%= msg %></p>
-        <%
-            }
-        %>
+        <c:if test="${not empty requestScope['javax.servlet.error.message']}">
+            <p class="sub" style="color:#dc2626;">错误信息：<c:out value="${requestScope['javax.servlet.error.message']}"/></p>
+        </c:if>
         <br>
         <a href="${pageContext.request.contextPath}/login.jsp" class="btn btn-primary">返回登录页</a>
     </div>

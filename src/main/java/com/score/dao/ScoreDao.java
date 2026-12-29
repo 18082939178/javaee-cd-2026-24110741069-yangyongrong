@@ -95,6 +95,28 @@ public class ScoreDao {
     }
 
     /**
+     * 统计某门课程的成绩条数（删除课程前的拦截依据，FR-15 / E-CRS-02）
+     */
+    public int countByCourse(Long courseId) {
+        String sql = "SELECT COUNT(*) FROM t_score WHERE course_id = ?";
+        Connection conn = null;
+        PreparedStatement ps = null;
+        ResultSet rs = null;
+        try {
+            conn = DBUtil.getConnection();
+            ps = conn.prepareStatement(sql);
+            ps.setLong(1, courseId);
+            rs = ps.executeQuery();
+            rs.next();
+            return rs.getInt(1);
+        } catch (SQLException e) {
+            throw new RuntimeException("统计课程成绩条数失败", e);
+        } finally {
+            DBUtil.close(conn, ps, rs);
+        }
+    }
+
+    /**
      * 检查是否已存在同一学生同一课程同一学期的成绩
      */
     public boolean exists(Score score) {
@@ -144,14 +166,15 @@ public class ScoreDao {
      * 修改成绩
      */
     public void update(Score score) {
-        String sql = "UPDATE t_score SET score = ? WHERE id = ?";
+        String sql = "UPDATE t_score SET score = ?, term = ? WHERE id = ?";
         Connection conn = null;
         PreparedStatement ps = null;
         try {
             conn = DBUtil.getConnection();
             ps = conn.prepareStatement(sql);
             ps.setDouble(1, score.getScore());
-            ps.setLong(2, score.getId());
+            ps.setString(2, score.getTerm());
+            ps.setLong(3, score.getId());
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException("修改成绩失败", e);

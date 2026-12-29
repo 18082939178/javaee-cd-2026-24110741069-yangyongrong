@@ -1,4 +1,5 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -12,15 +13,9 @@
     <div class="login-card">
         <h1>班级学生成绩管理系统</h1>
 
-        <%-- 错误提示 --%>
-        <%
-            Object error = request.getAttribute("error");
-            if (error != null) {
-        %>
-        <div class="error-msg"><%= error %></div>
-        <%
-            }
-        %>
+        <c:if test="${not empty error}">
+            <div class="error-msg"><c:out value="${error}"/></div>
+        </c:if>
 
         <form action="${pageContext.request.contextPath}/login" method="post">
             <div class="form-group">
