@@ -13,6 +13,7 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -113,19 +114,13 @@ public class ScoreServlet extends HttpServlet {
             toAdd(req, resp);
             return;
         }
-        double scoreValue;
-        try {
-            scoreValue = Double.parseDouble(scoreStr.trim());
-        } catch (NumberFormatException e) {
-            req.setAttribute("error", "成绩必须是数字");
+        String scoreError = validateScore(scoreStr);
+        if (scoreError != null) {
+            req.setAttribute("error", scoreError);
             toAdd(req, resp);
             return;
         }
-        if (scoreValue < 0 || scoreValue > 100) {
-            req.setAttribute("error", "成绩必须在 0~100 之间");
-            toAdd(req, resp);
-            return;
-        }
+        double scoreValue = Double.parseDouble(scoreStr.trim());
 
         Score score = new Score();
         score.setStudentId(Long.valueOf(studentIdStr));
@@ -152,14 +147,7 @@ public class ScoreServlet extends HttpServlet {
             return;
         }
         // 通过列表查询获取该记录（简单实现：按课程查全部再定位）
-        List<Score> all = scoreDao.findList(null, null);
-        Score target = null;
-        for (Score s : all) {
-            if (s.getId().equals(Long.valueOf(idStr))) {
-                target = s;
-                break;
-            }
-        }
+        Score target = findById(Long.valueOf(idStr));
         if (target == null) {
             resp.sendRedirect(req.getContextPath() + "/teacher/score?action=list");
             return;
@@ -173,26 +161,80 @@ public class ScoreServlet extends HttpServlet {
             throws ServletException, IOException {
         String idStr = req.getParameter("id");
         String scoreStr = req.getParameter("score");
-        if (idStr == null || idStr.isEmpty() || scoreStr == null || scoreStr.isEmpty()) {
+        if (idStr == null || idStr.isEmpty() || scoreStr == null || scoreStr.trim().isEmpty()) {
             resp.sendRedirect(req.getContextPath() + "/teacher/score?action=list");
             return;
         }
-        double scoreValue;
-        try {
-            scoreValue = Double.parseDouble(scoreStr.trim());
-        } catch (NumberFormatException e) {
-            resp.sendRedirect(req.getContextPath() + "/teacher/score?action=toEdit&id=" + idStr);
+        Long id = Long.valueOf(idStr);
+        Score target = findById(id);
+        if (target == null) {
+            resp.sendRedirect(req.getContextPath() + "/teacher/score?action=list");
             return;
         }
-        if (scoreValue < 0 || scoreValue > 100) {
-            resp.sendRedirect(req.getContextPath() + "/teacher/score?action=toEdit&id=" + idStr);
+        String scoreError = validateScore(scoreStr);
+        String newTerm = req.getParameter("term");
+        newTerm = (newTerm == null || newTerm.trim().isEmpty()) ? target.getTerm() : newTerm.trim();
+        // FR-19：改了学期后仍要满足「同学生 + 同课程 + 同学期唯一」
+        if (!newTerm.equals(target.getTerm())) {
+            Score probe = new Score();
+            probe.setStudentId(target.getStudentId());
+            probe.setCourseId(target.getCourseId());
+            probe.setTerm(newTerm);
+            if (scoreDao.exists(probe)) {
+                scoreError = "该学生此课程此学期已有成绩，请勿重复录入";
+            }
+        }
+        if (scoreError != null) {
+            // 与录入口径一致：错误回显到修改页，不再静默跳转
+            req.setAttribute("error", scoreError);
+            req.setAttribute("score", target);
+            req.getRequestDispatcher("/teacher/scoreEdit.jsp").forward(req, resp);
             return;
         }
         Score score = new Score();
-        score.setId(Long.valueOf(idStr));
-        score.setScore(scoreValue);
+        score.setId(id);
+        score.setScore(Double.parseDouble(scoreStr.trim()));
+        score.setTerm(newTerm);
         scoreDao.update(score);
         resp.sendRedirect(req.getContextPath() + "/teacher/score?action=list");
+    }
+
+    /**
+     * 校验成绩输入：非数字 / 超范围 / 小数超过两位。
+     * 返回 null 表示合法，否则返回要回显给用户的提示文案（与接口清单 E-SCR-01/02/05 一致）。
+     */
+    private String validateScore(String raw) {
+        if (raw == null) {
+            return "成绩必须是数字";
+        }
+        String s = raw.trim();
+        if (!s.matches("-?\\d+(\\.\\d+)?")) {
+            return "成绩必须是数字";
+        }
+        BigDecimal value;
+        try {
+            value = new BigDecimal(s);
+        } catch (NumberFormatException e) {
+            return "成绩必须是数字";
+        }
+        if (value.compareTo(BigDecimal.ZERO) < 0 || value.compareTo(new BigDecimal("100")) > 0) {
+            return "成绩必须在 0~100 之间";
+        }
+        if (value.scale() > 2) {
+            return "成绩最多保留两位小数";
+        }
+        return null;
+    }
+
+    /** 按 id 定位成绩行（复用列表查询，避免另写一条 SQL） */
+    private Score findById(Long id) {
+        List<Score> all = scoreDao.findList(null, null);
+        for (Score s : all) {
+            if (s.getId().equals(id)) {
+                return s;
+            }
+        }
+        return null;
     }
 
     /** 删除成绩 */
