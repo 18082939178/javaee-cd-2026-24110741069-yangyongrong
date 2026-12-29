@@ -187,16 +187,16 @@ public class StudentDao {
      * 更新学生信息
      */
     public void update(Student student) {
-        String sql = "UPDATE t_student SET student_no = ?, name = ?, class_name = ? WHERE id = ?";
+        // 学号是登录名与业务主键，按 FR-12 不可修改；这里只更新姓名与班级
+        String sql = "UPDATE t_student SET name = ?, class_name = ? WHERE id = ?";
         Connection conn = null;
         PreparedStatement ps = null;
         try {
             conn = DBUtil.getConnection();
             ps = conn.prepareStatement(sql);
-            ps.setString(1, student.getStudentNo());
-            ps.setString(2, student.getName());
-            ps.setString(3, student.getClassName());
-            ps.setLong(4, student.getId());
+            ps.setString(1, student.getName());
+            ps.setString(2, student.getClassName());
+            ps.setLong(3, student.getId());
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException("更新学生失败", e);

@@ -113,26 +113,32 @@ public class StudentManageServlet extends HttpServlet {
         req.getRequestDispatcher("/teacher/studentEdit.jsp").forward(req, resp);
     }
 
-    private void update(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+    private void update(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException {
         String idStr = req.getParameter("id");
-        String studentNo = req.getParameter("studentNo");
         String name = req.getParameter("name");
         String className = req.getParameter("className");
 
-        if (idStr == null || idStr.isEmpty() || studentNo == null || name == null || className == null) {
+        if (idStr == null || idStr.isEmpty()) {
             resp.sendRedirect(req.getContextPath() + "/teacher/student?action=list");
             return;
         }
         Long id = Long.valueOf(idStr);
-        if (studentDao.existsByStudentNo(studentNo.trim(), id)) {
-            resp.sendRedirect(req.getContextPath() + "/teacher/student?action=toEdit&id=" + idStr);
+        Student student = studentDao.findById(id);
+        if (student == null) {
+            resp.sendRedirect(req.getContextPath() + "/teacher/student?action=list");
             return;
         }
-        Student student = new Student();
-        student.setId(id);
-        student.setStudentNo(studentNo.trim());
-        student.setName(name.trim());
-        student.setClassName(className.trim());
+        // 学号是登录名，按 FR-12 不可修改：以库中值为准，忽略表单传回的值
+        student.setName(name == null ? "" : name.trim());
+        student.setClassName(className == null ? "" : className.trim());
+
+        if (student.getName().isEmpty() || student.getClassName().isEmpty()) {
+            req.setAttribute("error", "学号、姓名、班级均不能为空");
+            req.setAttribute("student", student);
+            req.getRequestDispatcher("/teacher/studentEdit.jsp").forward(req, resp);
+            return;
+        }
         studentDao.update(student);
         resp.sendRedirect(req.getContextPath() + "/teacher/student?action=list");
     }
