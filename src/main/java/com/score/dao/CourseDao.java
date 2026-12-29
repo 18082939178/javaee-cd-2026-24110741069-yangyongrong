@@ -64,6 +64,29 @@ public class CourseDao {
     }
 
     /**
+     * 判断同名课程是否已存在（FR-14 / E-CRS-01）
+     * 同名判定忽略首尾空格，由调用方先 trim
+     */
+    public boolean existsByName(String courseName) {
+        String sql = "SELECT COUNT(*) FROM t_course WHERE course_name = ?";
+        Connection conn = null;
+        PreparedStatement ps = null;
+        ResultSet rs = null;
+        try {
+            conn = DBUtil.getConnection();
+            ps = conn.prepareStatement(sql);
+            ps.setString(1, courseName);
+            rs = ps.executeQuery();
+            rs.next();
+            return rs.getInt(1) > 0;
+        } catch (SQLException e) {
+            throw new RuntimeException("检查课程名称失败", e);
+        } finally {
+            DBUtil.close(conn, ps, rs);
+        }
+    }
+
+    /**
      * 新增课程
      */
     public void insert(Course course) {
@@ -85,28 +108,20 @@ public class CourseDao {
     }
 
     /**
-     * 删除课程（级联删除该课程成绩）
+     * 删除课程（只删 t_course，不再删除成绩）
+     * 调用方必须先确认该课程没有成绩：t_score.course_id 的外键会拦住带成绩的删除，
+     * 这样「有成绩的课程不可删除」（FR-15）在数据库层仍然成立。
      */
     public void delete(Long id) {
+        String sql = "DELETE FROM t_course WHERE id = ?";
         Connection conn = null;
         PreparedStatement ps = null;
         try {
             conn = DBUtil.getConnection();
-            conn.setAutoCommit(false);
-            ps = conn.prepareStatement("DELETE FROM t_score WHERE course_id = ?");
+            ps = conn.prepareStatement(sql);
             ps.setLong(1, id);
             ps.executeUpdate();
-            ps = conn.prepareStatement("DELETE FROM t_course WHERE id = ?");
-            ps.setLong(1, id);
-            ps.executeUpdate();
-            conn.commit();
         } catch (SQLException e) {
-            try {
-                if (conn != null) {
-                    conn.rollback();
-                }
-            } catch (SQLException ignored) {
-            }
             throw new RuntimeException("删除课程失败", e);
         } finally {
             DBUtil.close(conn, ps);
