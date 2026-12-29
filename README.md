@@ -26,15 +26,17 @@
 | 类别 | 文档 | 路径 | 内容 |
 |---|---|---|---|
 | 总览 | 本文件 | `README.md` | 题目、技术栈、运行步骤、目录说明、AI 使用声明 |
-| 需求 | 需求规格说明书 | `docs/需求/需求规格说明书.md` | 系统边界、用例图、15 个用例、主流程与异常流程、FR-01~FR-34、BR-01~08、NFR-01~07、E-01~E-12、需求追溯矩阵、验收标准 |
-| 设计 | 架构设计说明书 | `docs/设计/架构设计说明书.md` | 分层/模块/部署图、10 条 ADR（含被否决方案与代价）、类职责、时序流程、分层检查命令、扩展性分析 |
+| 需求 | 需求规格说明书 | `docs/需求/需求规格说明书.md` | 系统边界（含 2.1.1 可执行验收标准）、用例图、15 个用例、主流程与异常流程、FR-01~FR-34、BR-01~08、NFR-01~07、E-01~E-20、需求追溯矩阵、验收标准 |
+| 设计 | 架构设计说明书 | `docs/设计/架构设计说明书.md` | 分层/模块/部署图、17 个 JSP 清单、10 条 ADR（含被否决方案与代价、Filter 与拦截器对比）、DAO 事务与安全架构、分层检查命令、扩展性分析 |
 | 设计 | 数据库设计说明书 | `docs/设计/数据库设计说明书.md` | ER 图、4 表字段明细、约束与索引、范式分析、阈值双位置标注、数据量估算 |
-| 设计 | 接口清单 | `docs/设计/接口清单.md` | 10 个端点契约、统一错误结构、错误码与文案表、请求响应示例 |
+| 设计 | 接口清单 | `docs/设计/接口清单.md` | 10 个端点契约、统一错误属性 `error`、22 个错误码 ↔ 代码分支对照、请求响应示例 |
 | 测试 | 测试用例集 | `docs/测试/测试用例集.md` | 45 条功能用例 + 9 条安全用例，与 FR/SEC 编号一一对应 |
 | 测试 | 测试报告 | `docs/测试/测试报告.md` | 环境、本轮 29 条实测明细、统计页真实数值、静态检查、未覆盖项声明 |
-| 测试 | 缺陷登记与回归记录 | `docs/测试/缺陷登记与回归记录.md` | DEF-01~07，含 1 个代码缺陷的修复与回归、5 处文档不一致的修正 |
+| 测试 | 缺陷登记与回归记录 | `docs/测试/缺陷登记与回归记录.md` | DEF-01~14，含代码缺陷修复与回归记录、文档不一致的修正 |
 | 测试 | 安全自查表 | `docs/测试/安全自查表.md` | 12 项检查，含 3 项中危如实声明与改进路径 |
-| 答辩 | 答辩演示脚本 | `docs/答辩/答辩演示脚本.md` | 分段时间、演示路径、话术要点、可能被追问的问题 |
+| 答辩 | 答辩演示脚本 | `docs/答辩/答辩演示脚本.md` | 10 分钟（陈述与演示 6 分钟 + 质询 4 分钟）分段时间、演示路径、话术要点、可能被追问的问题 |
+| 答辩 | 答辩 PPT | `docs/答辩/答辩PPT.pptx` | 8 页，对应 6 分钟陈述与演示（封面 / 边界 / 架构 / 三条 ADR / 质量 / 演示路径 / AI 与迭代 / 结束） |
+| 迭代 | 评语回应台账 | `docs/迭代/评语回应台账.md` | 第一轮 14 条评语逐条回应：问题定位 → 修改文件 → 提交号 → 是否闭环 |
 | 答辩 | AI 使用说明 | `docs/答辩/AI使用说明.md` | L1/L2/L3 分级、本项目的 AI 使用边界、未采纳建议 |
 | 总结 | 工程总结报告 | `docs/工程总结报告.md` | 目标达成、质量问题、设计取舍、可复用经验 |
 | 运维 | 部署说明 | `docs/部署说明.md` | 从零部署五步、同机多实例端口改法、11 条故障分支与验证口径 |
@@ -98,13 +100,26 @@
 
 **③ 数据库连接（这是最容易出错的一步）**
 
-连接参数在 `src/main/java/com/score/util/DBUtil.java` 的三个常量里，**不是配置文件**，改完必须重新 `mvn package` 才会生效：
+连接参数有**两种配置方式**（`DBUtil` 先读环境变量，未设置或为空时回退到源码默认常量）：
 
-| 常量 | 默认值 | 要不要改 | 说明 |
-|---|---|---|---|
-| `URL` | `jdbc:mysql://localhost:3306/student_score?useUnicode=true&characterEncoding=utf8mb4&serverTimezone=Asia/Shanghai&useSSL=false` | 库名或端口不同就改 | 四个参数都不能删：`useUnicode`+`characterEncoding` 保证中文，`serverTimezone` 防时区偏移导致时间少 8 小时，`useSSL=false` 避免 MySQL 8 的 SSL 告警 |
-| `USERNAME` | `root` | 按需 | — |
-| `PASSWORD` | `123456` | **必须改成你的密码** | 仓库里的值是本地开发用的，换机器一定要改 |
+**方式 A（推荐，改环境变量，不必改源码）**：Tomcat 启动前设置，然后重启 Tomcat 生效。
+
+| 环境变量 | 默认值（未设置时） | 说明 |
+|---|---|---|
+| `DB_URL` | `jdbc:mysql://localhost:3306/student_score?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true` | 库名或端口不同就改；四个参数不要删（中文、时区、SSL、公钥获取） |
+| `DB_USER` | `root` | 数据库账号 |
+| `DB_PASSWORD` | `123456` | **换机器必须改** |
+
+```bash
+set DB_URL=jdbc:mysql://localhost:3306/student_score?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+set DB_USER=root
+set DB_PASSWORD=你的密码
+%CATALINA_HOME%\bin\catalina.bat run
+```
+
+**方式 B（改源码常量）**：在 `src/main/java/com/score/util/DBUtil.java` 的 `DEFAULT_URL` / `DEFAULT_USERNAME` / `DEFAULT_PASSWORD` 上改，改完要重新 `mvn package`。
+
+> 2026-12-29 实测：默认（不设环境变量）`DBUtil.getConnection()` 成功；只设 `DB_PASSWORD=wrongpass` 时抛 `Access denied for user 'root'@'localhost'`；改回正确值或删除该变量即恢复。
 
 改完用一条命令自检，不必等部署：
 
@@ -122,19 +137,23 @@ mysql -u root -p -e "SELECT COUNT(*) FROM student_score.t_score"
 mysql -u root -p < db/01_schema.sql
 
 # 初始化数据（20 条成绩、4 门课、2 个班、6 个账号）
-mysql -u root -p student_score < db/02_init_data.sql
+# Windows 下必须加 --default-character-set=utf8mb4，否则中文姓名报 ERROR 1366
+mysql -u root -p --default-character-set=utf8mb4 student_score < db/02_init_data.sql
 ```
 
 也可以在 Navicat / MySQL Workbench 里打开这两个文件依次执行。两个脚本都是可重复执行的幂等写法（建表用 `IF NOT EXISTS`，初始化数据先清后插）。
 
 ### 2. 配置数据库连接
 
-编辑 `src/main/java/com/score/util/DBUtil.java` 三处常量：
+优先用环境变量 `DB_URL` / `DB_USER` / `DB_PASSWORD`（见第 0 节 ③）；不想设环境变量时改 `src/main/java/com/score/util/DBUtil.java` 的默认常量（改后需重新打包）：
 
 ```java
-private static final String URL      = "jdbc:mysql://localhost:3306/student_score?useUnicode=true&characterEncoding=utf8mb4&serverTimezone=Asia/Shanghai&useSSL=false";
-private static final String USERNAME = "root";
-private static final String PASSWORD = "123456";   // 改成你的密码
+private static final String DEFAULT_URL      = "jdbc:mysql://localhost:3306/student_score"
+        + "?useUnicode=true&characterEncoding=utf8"
+        + "&serverTimezone=Asia/Shanghai"
+        + "&useSSL=false&allowPublicKeyRetrieval=true";
+private static final String DEFAULT_USERNAME = "root";
+private static final String DEFAULT_PASSWORD = "123456";   // 改成你的密码
 ```
 
 ### 3. 构建 war
@@ -209,11 +228,11 @@ curl http://localhost:8080/StudentScoreManager/health.jsp
 |---|---|---|
 | 登录 / 登出 | 账号 + 密码 + 图形验证码，验证码一次失效 | FR-01、FR-02、FR-03 |
 | 修改密码 | 校验原密码，新密码 6~20 位，两次一致，不与原密码相同 | FR-04 |
-| 学生管理 | 新增（自动建登录账号，初始密码 123456）、编辑、删除（事务级联删成绩与账号） | FR-10~FR-13 |
-| 课程管理 | 新增、删除（**当前实现为级联删除**：删课程会在同一事务内先删该课全部成绩，再删课程；原设计的「有成绩则拒绝删除」未实现，见 DEF-10） | FR-14、FR-15 |
+| 学生管理 | 新增（自动建登录账号，初始密码 123456）、编辑（学号只读，姓名/班级为空有提示）、删除（事务级联删成绩与账号） | FR-10~FR-13 |
+| 课程管理 | 新增（同名课程拒绝：`课程已存在`）、删除（**有成绩的课程拒绝删除**：`该课程已有成绩，无法删除`，课程与成绩均保留） | FR-14、FR-15 |
 | 成绩录入 | 选学生/课程/学期，0~100 分，支持两位小数；非数字、越界、重复录入均拦截 | FR-16、FR-17 |
 | 成绩查询 | 按课程、班级筛选 | FR-18 |
-| 成绩修改 / 删除 | 修改后仍受唯一性约束 | FR-19、FR-20 |
+| 成绩修改 / 删除 | 可改分数与学期，仍受 0~100、两位小数与 `(学生,课程,学期)` 唯一性约束；非法输入回显提示不静默 | FR-19、FR-20 |
 | CSV 导出 | 跟随当前筛选，UTF-8 BOM，Excel 直接打开不乱码，字段含逗号自动转义 | FR-21 |
 | 成绩统计 | 按课程 / 按班级：平均分、及格率、优秀率、最高最低、不及格人数 | FR-22、FR-23 |
 | 成绩段分布 | 五段（<60/60~69/70~79/80~89/90~100）条形图，纯 CSS | FR-24 |
@@ -311,7 +330,8 @@ StudentScoreManager
 | `feature/test-suite` | 测试用例集、测试报告、缺陷登记、安全自查表四件套 | #5 | 已合并 |
 | `feature/readme` | README 与 AI_LOG 定稿 | #6 | 已合并 |
 | `feature/deliverables` | 实验报告、答辩演示脚本、工程总结、部署说明 | #7 | 已合并 |
-| `feature/review-r1` | **本轮**：按第一轮评语逐条整改文档（需求/架构/数据库/接口/README/AI_LOG） | 待建 | 进行中 |
+| `feature/review-r1` | 第一轮评语整改：需求边界验收标准、异常编号、ADR 权衡、数据库 DDL 对照、接口参数、README 部署清单与 AI_LOG 实验十 | 已合并 | 已合并到 `dev` / `main` |
+| `feature/review-r1-fix` | **第二轮**：把第一轮评语承诺落成代码 + 文档同步——7 个 JSP 去 `<%=`、错误属性统一 `error`、DEF-08~14 修复（课程重名/删课拦截/学生编辑提示/小数位校验/学号不可改/成绩修改支持学期）、DBUtil 环境变量覆盖、文档与代码一致性复核 | 本轮（fast-forward 并入 `dev`，再由 `dev` 合并到 `main`） | 已合并到 `dev` / `main` |
 
 **为什么不删已合并的 feature 分支**：课程《设计方案》要求体现分支开发过程，删掉分支后 `git log --graph` 就看不出并行开发与 PR 合并的痕迹，评分项会丢。保留的成本只是分支列表长一点。若将来要求整洁，可批量删除已合并分支（`git branch -r --merged dev` 可列出全部候选），但**不在本轮擅自删**，因为它同时是提交过程的一部分证据。
 
