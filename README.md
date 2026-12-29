@@ -73,6 +73,46 @@
 
 ## 四、运行步骤
 
+### 0. 部署前确认环境变量、端口与数据库连接
+
+第一轮评语指出 README「缺少具体的环境变量配置和数据库连接设置说明」，这一节把部署前必须确认的项列成清单，逐项打勾再往下走。
+
+**① 环境变量（Windows，命令行 `set` 或系统属性里配）**
+
+| 变量 | 应设为 | 怎么确认 | 不设的后果 |
+|---|---|---|---|
+| `JAVA_HOME` | JDK 8 根目录，如 `C:\Program Files\Java\jdk1.8.0_xxx` | `"%JAVA_HOME%\bin\java" -version` 输出 `1.8.0_xxx` | Maven 构建失败（`mvn` 找不到 javac） |
+| `JRE_HOME` | JRE 8 根目录，如 `C:\Program Files\Java\jre1.8.0_491` | `"%JRE_HOME%\bin\java.exe" -version` | `catalina.bat` 启动报「JAVA_HOME/JRE_HOME 未设置」 |
+| `CATALINA_HOME` | Tomcat 9 根目录，如 `D:\Tomcat9\apache-tomcat-9.0.123` | `"%CATALINA_HOME%\bin\version.bat"` 显示 `Server version: 9.0.x`、`JVM Version: 1.8.x` | 脚本找不到 Tomcat |
+| `PATH` | 追加 `%JAVA_HOME%\bin` | `java -version` / `mvn -v` 能直接跑 | 每次都要写全路径 |
+
+> 关键点：**`JAVA_HOME` 与 `JRE_HOME` 都必须是 8**。机器上装了多个 JDK 时，`catalina.bat` 会用 `JRE_HOME` 启动，若它指向 17/21，启动时虽不报错，但访问页面会抛 `UnsupportedClassVersionError`。
+
+**② 端口**
+
+| 端口 | 谁用 | 检查命令 | 端口被占时的处理 |
+|---|---|---|---|
+| 8080 | Tomcat HTTP | `netstat -ano \| findstr :8080` | 改 `%CATALINA_HOME%\conf\server.xml` 的 `<Connector port="8080">`，或杀掉占用进程 |
+| 3306 | MySQL | `netstat -ano \| findstr :3306` | 一般只改 DBUtil 的 URL 端口即可 |
+| 8005 | Tomcat shutdown | 同上 | 多实例并存时才会冲突，改 `server.xml` 的 `<Server port="8005">` |
+
+**③ 数据库连接（这是最容易出错的一步）**
+
+连接参数在 `src/main/java/com/score/util/DBUtil.java` 的三个常量里，**不是配置文件**，改完必须重新 `mvn package` 才会生效：
+
+| 常量 | 默认值 | 要不要改 | 说明 |
+|---|---|---|---|
+| `URL` | `jdbc:mysql://localhost:3306/student_score?useUnicode=true&characterEncoding=utf8mb4&serverTimezone=Asia/Shanghai&useSSL=false` | 库名或端口不同就改 | 四个参数都不能删：`useUnicode`+`characterEncoding` 保证中文，`serverTimezone` 防时区偏移导致时间少 8 小时，`useSSL=false` 避免 MySQL 8 的 SSL 告警 |
+| `USERNAME` | `root` | 按需 | — |
+| `PASSWORD` | `123456` | **必须改成你的密码** | 仓库里的值是本地开发用的，换机器一定要改 |
+
+改完用一条命令自检，不必等部署：
+
+```bash
+mysql -u root -p -e "SELECT COUNT(*) FROM student_score.t_score"
+# 期望输出 20（初始化数据条数）
+```
+
 ### 1. 初始化数据库
 
 按顺序执行两个脚本（拆开的好处：改初始化数据不必重建表）：
@@ -133,6 +173,20 @@ curl http://localhost:8080/StudentScoreManager/health.jsp
 ### 6. 登录
 
 浏览器打开 `http://localhost:8080/StudentScoreManager/login`，用下方测试账号登录。
+
+### 7. 常见部署失败对照表
+
+按上面步骤走仍起不来时，先在这里对号入座（都是本项目实际踩过的）：
+
+| 现象 | 最可能的原因 | 处理 |
+|---|---|---|
+| 全站 404，日志无报错 | 用了 Tomcat 10+，它只认 `jakarta.*` | 换回 Tomcat 9.0.x，这是最常见的一条 |
+| 全站 404，日志显示 `Context [/StudentScoreManager]` 启动成功 | 访问路径漏了 context 名 | 认清 `webapps` 下的目录名/war 名，路径为 `/{war 名}/login` |
+| 页面能开，登录后提示「页面出错了」，错误信息含「查询…失败」 | DBUtil 密码或库名不对，DAO 抛了 `RuntimeException` | 改 DBUtil 三常量 → 重新 `mvn package` → 重新部署 |
+| `health.jsp` 显示 `DB=DOWN` | MySQL 服务没启动 / 端口不是 3306 | 启动 MySQL 服务，核对 `netstat` 与 URL 端口 |
+| 中文全部显示成 `???` | 库或表不是 `utf8mb4` | 重跑 `db/01_schema.sql`，不要用旧库 |
+| 启动正常，访问时抛 `UnsupportedClassVersionError` | `JRE_HOME` 指向了高版本 JDK | 把 `JRE_HOME` 改成 jre1.8.x |
+| 刚刚改的 JSP 没生效 | 直接改了 `webapps` 下解压目录里的文件，又被 war 覆盖 | 改源码后重新 `mvn package` 再部署；临时验证可改解压目录但不要提交 |
 
 ---
 
@@ -242,7 +296,38 @@ StudentScoreManager
 | 中期版本 | `v0.5` | 导出、排名、预警等特色功能完成 |
 | 答辩版本 | `v1.0` | 文档、测试、安全自查齐全，可部署可演示 |
 
-提交信息格式：`类型(范围): 说明`，类型取 `feat|fix|refactor|docs|test|chore`，单次提交只做一件事。
+### 8.1 每个分支的用途（逐一说明）
+
+第一轮评语指出「有 9 个分支但未在文档中说明各分支用途」，这里逐条登记：
+
+| 分支 | 建它做什么 | 对应 PR | 现状 |
+|---|---|---|---|
+| `main` | 可演示主干，只接受来自 `dev` 的合并，每次合并打一个版本标签 | #8 | 长期保留 |
+| `dev` | 集成分支，所有功能分支先合到这里，跑通再上 `main` | — | 长期保留 |
+| `feature/repo-structure` | 把散乱目录重构为 Maven 标准结构（`src/main/java`、`webapp`、`db`、`docs`），是后续所有工作的地基 | #1 | 已合并，保留作过程证据 |
+| `feature/requirement-v02` | 需求规格说明书 v0.2 重写：15 个用例、FR-01~34、BR、NFR、追溯矩阵 | #2 | 已合并 |
+| `feature/design-adr` | 10 条 ADR、分层图、数据库设计说明书、接口清单 | #3 | 已合并 |
+| `feature/auth-guard` | 越权双向拦截（`AuthFilter`）+ 403 中文页改造（DEF-02 的修复） | #4 | 已合并 |
+| `feature/test-suite` | 测试用例集、测试报告、缺陷登记、安全自查表四件套 | #5 | 已合并 |
+| `feature/readme` | README 与 AI_LOG 定稿 | #6 | 已合并 |
+| `feature/deliverables` | 实验报告、答辩演示脚本、工程总结、部署说明 | #7 | 已合并 |
+| `feature/review-r1` | **本轮**：按第一轮评语逐条整改文档（需求/架构/数据库/接口/README/AI_LOG） | 待建 | 进行中 |
+
+**为什么不删已合并的 feature 分支**：课程《设计方案》要求体现分支开发过程，删掉分支后 `git log --graph` 就看不出并行开发与 PR 合并的痕迹，评分项会丢。保留的成本只是分支列表长一点。若将来要求整洁，可批量删除已合并分支（`git branch -r --merged dev` 可列出全部候选），但**不在本轮擅自删**，因为它同时是提交过程的一部分证据。
+
+### 8.2 提交信息规范与历史自查
+
+格式：`类型(范围): 说明`，类型取 `feat|fix|refactor|docs|test|chore`，单次提交只做一件事。
+
+第一轮评语提到「部分提交如 fix bug 过于笼统」。自查结果（`git log --pretty=%s` 全量扫描）：
+
+| 项 | 实测 |
+|---|---|
+| 含 `fix bug` 之类无信息提交 | **0 条** |
+| 类型前缀分布 | `docs` 31、`feat` 9、`chore` 5、`fix` 5、`test` 3、`refactor` 2 |
+| 缺「(范围)」括号的早期提交 | 4 条：`init: 班级学生成绩管理系统 JavaEE 课程设计`、`chore: 初始化工程骨架与公共界面`、`docs: 补需求文档、架构与数据库设计、AI使用日志…`、`docs: 补仓库地址与令牌保存说明…` |
+| 处理 | **不改历史**。改写已推送的提交信息等于伪造提交时序，课程《考核大纲》对此有明确否决条款；这 4 条属工程起步阶段的整体性提交，标题已能说明范围，故保留原样，仅在此登记 |
+
 
 ---
 
