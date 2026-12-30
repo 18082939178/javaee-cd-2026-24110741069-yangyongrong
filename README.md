@@ -350,7 +350,7 @@ StudentScoreManager
 | `feature/deliverables` | 实验报告、答辩演示脚本、工程总结、部署说明 | #7 | 已合并 |
 | `feature/review-r1` | 第一轮评语整改：需求边界验收标准、异常编号、ADR 权衡、数据库 DDL 对照、接口参数、README 部署清单与 AI_LOG 实验十 | 已合并 | 已合并到 `dev` / `main` |
 | `feature/review-r1-fix` | 第一轮评语整改（代码侧补齐）：7 个 JSP 去 `<%=`、错误属性统一 `error`、DEF-08~14 修复（课程重名/删课拦截/学生编辑提示/小数位校验/学号不可改/成绩修改支持学期）、DBUtil 环境变量覆盖、文档与代码一致性复核 | fast-forward 并入 `dev`，再由 `dev` 合并到 `main` | 已合并到 `dev` / `main`（v1.2） |
-| `feature/review-r2-fix` | **第二轮评语整改**：用例补「关联异常编号」列与 15 条缺口用例；接口清单补验证码图片规格与需求异常编号列；`StudentDao` 事务 JavaDoc + `resetAutoCommit`；`db/demo/` 边界/规模/回滚脚本；环境配置说明第八节、测试报告 3.8、DEF-15~17 | 本轮（fast-forward 并入 `dev`，再由 `dev` 合并到 `main`） | 本轮，提交后合并（v1.3） |
+| `feature/review-r2-fix` | **第二轮评语整改**：用例补「关联异常编号」列与 15 条缺口用例；接口清单补验证码图片规格与需求异常编号列；`StudentDao` 事务 JavaDoc + `resetAutoCommit`；`db/demo/` 边界/规模/回滚脚本；环境配置说明第八节、测试报告 3.8、DEF-15~17 | fast-forward 并入 `dev`，再由 `dev` 合并到 `main` | 已合并到 `dev` / `main`（v1.3） |
 
 **为什么不删已合并的 feature 分支**：课程《设计方案》要求体现分支开发过程，删掉分支后 `git log --graph` 就看不出并行开发与 PR 合并的痕迹，评分项会丢。保留的成本只是分支列表长一点。若将来要求整洁，可批量删除已合并分支（`git branch -r --merged dev` 可列出全部候选），但**不在本轮擅自删**，因为它同时是提交过程的一部分证据。
 
