@@ -10,3 +10,6 @@ token.txt
 .env
 .env.*
 credentials*.txt
+
+# slidep 编辑 PPT 的本地缓存
+.slidep/
