@@ -36,9 +36,22 @@
 |---|---|
 | prompt 摘要 | 要求给出「JSP 只做展示、Servlet 做控制、DAO 做 SQL」的三层写法，含 `PreparedStatement` 参数绑定 |
 | AI 输出 | `UserDao.findByUsername()`、`StudentDao` 的 CRUD 样例，使用 `try-with-resources` |
-| 人工修改 | 把连接获取统一收口到 `DBUtil`；补 `ResultSet` 到实体的手工映射；删掉 AI 建议的连接池依赖（课程不要求，不加新依赖） |
+| 人工修改 | 把连接获取统一收口到 `DBUtil.getConnection()` / `DBUtil.close(...)`（类名与方法名见下方「收口到 DBUtil 的方法清单」）；补 `ResultSet` 到实体的手工映射（`StudentDao.mapRow`、`CourseDao.mapRow`、`ScoreDao.mapRow`、`UserDao.mapRow`）；删掉 AI 建议的连接池依赖（课程不要求，不加新依赖） |
 | 运行验证 | 登录查询命中 `teacher01`；错误密码返回 null；SQL 注入串 `' OR '1'='1` 无法登录 |
 | 结论 | DAO 骨架采用，连接管理改为单例工具类 |
+
+**收口到 `DBUtil` 的具体修改（第二轮评语要求补到类名与方法名）**
+
+第一轮评语已要求把「人工修改」写具体，第二轮评语再次指出只写「把连接获取统一收口到 DBUtil」不够，这里补到类与方法。当时（实验二）AI 初版在每个方法里各自 `DriverManager.getConnection(...)` 并在 `try-with-resources` 里直接关连接；人工重写为统一经 `DBUtil.getConnection()` 取连接、`finally { DBUtil.close(conn, ps[, rs]); }` 关闭，逐个方法改过的是：
+
+| 类 | 改为经 `DBUtil` 取/关连接的方法 | 备注 |
+|---|---|---|
+| `UserDao` | `findByUsername(String)`、`updatePassword(Long, String)` | 2 个方法 |
+| `StudentDao` | `findAll()`、`findById(Long)`、`findByUserId(Long)`、`findAllClasses()`、`existsByStudentNo(String, Long)`、`insert(Student)`、`update(Student)`、`delete(Long)` | 8 个方法（实验二当时 5 个，`findAllClasses`/`existsByStudentNo` 为后续迭代新增，沿用同一写法） |
+| `CourseDao` | `findAll()`、`findById(Long)`、`existsByName(String)`、`insert(Course)`、`delete(Long)` | 5 个方法（`existsByName` 为第一轮评语整改新增） |
+| `ScoreDao` | `findList(Long, String)`、`findByStudentId(Long)`、`countByCourse(Long)`、`exists(Score)`、`insert(Score)`、`update(Score)`、`delete(Long)`、`statByCourse(String)`、`statByClass(String)`、`statForStudent(Long)`、`rankInCourse(Long, Long, double)` | 10 个方法（`countByCourse` 为第二轮整改新增） |
+
+**2026-12-30 复核**：4 个 DAO 共 26 个 `public` 方法全部通过 `DBUtil.getConnection()` 取连接、在 `finally` 中 `DBUtil.close(...)` 释放；`grep -rn "DriverManager" src/main/java` 仅命中 `DBUtil.java` 一处（`DriverManager.getConnection(URL, USERNAME, PASSWORD)`），无第二个类直连数据库。唯一在 JSP 里取连接的是受控例外 `health.jsp`（DEF-01）。
 
 **SQL 参数绑定的具体修改（第一轮评语要求细化到语句级）**
 
@@ -178,6 +191,19 @@ Select-String -Path *.java -Pattern 'ps\.(setLong|setString|setDouble|setObject|
 | 诚实边界 | 登录验证码在自动化测试中用部署目录内临时 JSP 写入会话固定码（仅测试期存在、未入仓库、测后已删），其它请求均为真实 HTTP；TC-34（删除成绩）与 TC-35~TC-37（导出转义/空结果）沿用前轮结论，本轮未重跑 |
 | 结论 | 第一轮评语「代码与文档一致性」从「文档对齐代码」推进到「代码补齐需求」：DEF-08~11、13、14 关闭，`<%=` 实测 0 处，测试报告新增 15 项真机回归记录 |
 
+
+### 实验十二　第二轮评语整改：对应关系、演示脚本与注释补全（2026-12-30）
+
+| 项 | 内容 |
+|---|---|
+| 背景 | 平台第二轮评语（第 2 版，对应提交 `2a553cd`，2026/12/30 08:20:24）共 7 组 10 条：需求（用例与测试用例对应、补「关联异常编号」列）、架构（称 `webapp/score/scoreList.jsp` 第 45 行有 `<%=`）、数据库（称 5.3 估算 10 万/年与 200 条测试数据差距大）、接口（验证码响应缺尺寸/字符集等规格）、代码质量（`StudentDao.delete` 加 JavaDoc 说明无需事务；`DBUtil` 未见环境变量读取）、提交规范（`3d8f2e1` 未同步 E-10 文档；AI_LOG 实验二补类名方法名）、演示准备（TC-15 边界 999.99 与初始化数据最高 98.5；三处事务回滚需在环境配置说明补 SQL） |
+| 逐条核实（先查事实再改） | **诉求成立需改（7 条）**：测试用例缺异常编号列（R2-01）；验证码接口规格不全（R2-04）；事务方法缺 JavaDoc（R2-05）；AI_LOG 实验二不够具体（R2-08）；缺边界数据与回滚演示脚本（R2-09、R2-10）；数据库数据量口径没写清（R2-03）。**基于误读、与仓库事实不符（3 条）**：① 不存在 `src/main/webapp/score/scoreList.jsp`（实际 `teacher/scoreList.jsp`），全仓 `<%=` 0 处、第 45 行是 `<c:set>`；② `DBUtil` 已有 `env("DB_URL"/"DB_USER"/"DB_PASSWORD", fallback)`（30~33 行），`DB_URL` 等读取逻辑存在；③ 提交 `3d8f2e1` 在 `git log --all` 中不存在，E-10 文案「该课程已有成绩，无法删除」已在接口清单 `E-CRS-02` 行与需求 `E-10` 行中一致；④ TC-15 是「新增学生并自动建号」，不是 999.99 边界值（边界在 TC-27/28/53/54）；`02_init_data.sql` 是 20 条、最高 95.00，不是 200 条、98.5；文档数据量估算是 800/年（教学班），10 万/年是全校口径上界；事务只有两处（`StudentDao.insert/delete`），`ScoreDao.update` 是单表单语句无事务 |
+| prompt 摘要 | 按评语改仓库，但先逐条核对事实：成立的补文档/补脚本/补注释，不成立的给出可复现命令与实测输出，不为迎合评语改代码或伪造字段/提交；不改 git 历史；不编造运行结果 |
+| AI 输出 | ① 测试用例集 v0.3（7 张功能表 + 安全表加「关联异常编号」列、新增 TC-46~TC-60、§10 异常反向覆盖表，共 60 功能 + 9 安全）；需求 v0.4（4.3 对照表扩到 15 用例、补 UC-05/UC-08、修 11 处旧文案、E-13 补 E-STU-04、追溯矩阵校正）；② 接口清单 v0.3（验证码 120×40/JPEG/4 位/32 字符集/6 线/60 噪点/字号/缓存头/一次性；§1.4 增「需求异常编号」列）；③ 架构 v0.5（类行数实测、事务行号更新、`resetAutoCommit`、ADR-005 与 5.2 复核记录）；数据库 v0.4（§7 双口径 + 7.2 三层数据生成策略）；④ 代码：`StudentDao.insert/delete` 补 JavaDoc 事务说明与 `finally resetAutoCommit`，`CourseDao.delete`/`ScoreDao.insert/update/delete` 补「单表无需事务」JavaDoc；⑤ 脚本：`db/demo/01_boundary_scores.sql`、`02_rollback_triggers.sql`、`03_scale_scores.sql`、`99_cleanup_demo.sql`；⑥ 环境配置说明第八节（边界/规模/回滚 SQL + 步骤 + 实测输出）；测试报告 3.8（回归-16~29）；缺陷登记 DEF-15/16/17；安全自查表 SEC-02 第三次复核；AI_LOG 实验二补 26 个方法清单 + 本实验 |
+| 人工判断与调整 | ① 评语说 `StudentDao.delete`「已移除跨表删除逻辑、添加无需事务注释」——与代码方向相反：delete 仍是三表事务，真正移除跨表的是 `CourseDao.delete`；因此给 insert/delete 写的是「有事务、跨哪三张表、如何回滚」的 JavaDoc，给 CourseDao/ScoreDao 写的是「无需事务」；② 评语要求把 `scoreList.jsp` 的 `<%=` 换 JSTL——路径与内容均不存在，不能假装改过：改为在 ADR-005/5.2/SEC-02/测试报告给出 5 条可复现命令与输出，并指出唯一例外 `health.jsp:6`；③ 边界非法值 999.99 不写进 SQL（CHECK 与 validateScore 都会拦），合法边界用脚本预置、非法边界按 TC-27 从页面输入；④ 演示脚本放 `db/demo/` 而非并进 `02_init_data.sql`，避免破坏 85.0% 及格率、76.8 均分等被多处引用的可复算数字；⑤ 回滚用触发器在事务第二步抛 `SQLSTATE 45000`，比锁表等待确定、比改代码干净，测后 `99_cleanup_demo.sql` 一键复位 |
+| 运行验证 | `mvn -o -DskipTests package` 成功（war 4,349,814 字节）；独立 Tomcat 9.0.123（端口 18080）部署后 `/health.jsp` → `STATUS=OK;DB=UP`，`teacher01/123456` 登录 302；真机执行 `db/demo/02_rollback_triggers.sql` 后：新增学生 `20239902`/班级 `演示回滚` → HTTP 500「页面出错了」，`t_user` 无 `20239902`（6 条不变）；删除学生 3 → HTTP 500，`t_student` id=3 与 4 条成绩、账号均仍在（`t_score=20`）；对照正常新增/删除 `20239903` 均 302、计数正确；`mysql` 实测边界脚本 `8 / 0.00 / 100.00`、规模脚本 `200 / 10 / 50.00 / 100.00`、清理脚本 `6 / 5 / 4 / 20 / 0`（详见测试报告 3.8） |
+| 诚实边界 | 本轮未改业务校验逻辑，3.7 节 15 项功能回归未重复跑；TC-60（账号未绑定学生）只做了设计说明与 SQL 构造思路，未单独真机执行；规模脚本只验证了行数与极值，未做 SQL 执行计划/耗时基准 |
+| 结论 | 第二轮评语 10 条：7 条诉求成立已改（含 1 处代码改动 DEF-16、4 个演示脚本、6 份文档/测试记录），3 条经核实与仓库不符已给证据不改代码；测试用例补齐异常编号双向覆盖（E-01~E-20 无孤儿），两处事务回滚首次获得可复现脚本与真机证据 |
 
 ---
 
