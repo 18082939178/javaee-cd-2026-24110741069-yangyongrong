@@ -356,6 +356,7 @@ StudentScoreManager
 | `feature/review-r2-fix` | 第二轮评语整改：用例补「关联异常编号」列与 15 条缺口用例；接口清单补验证码图片规格与需求异常编号列；`StudentDao` 事务 JavaDoc + `resetAutoCommit`；`db/demo/` 边界/规模/回滚脚本；环境配置说明第八节、测试报告 3.8、DEF-15~17 | fast-forward 并入 `dev`，再由 `dev` 合并到 `main` | 已合并到 `dev` / `main`（v1.3） |
 | `feature/defense-prep` | **答辩准备**：答辩演示脚本重写为 10 分钟 v2.0（对齐 v1.3 全部数字与口径）；新增答辩问答手册（30+ 题、6 张代码走查卡、评语不成立项口径）；答辩 PPT 8 页同步 v1.3；验证码字符集说明更正（剔除 0/O/1/I，不含 L） | fast-forward 并入 `dev`，再由 `dev` 合并到 `main` | 已合并到 `dev` / `main`（v1.4） |
 | `feature/defense-questions` | **视频答辩题应答**：新增答辩题应答稿（2026-12-30 平台生成的 5 道题：改密调用链与行号、HTTP 明文与 HTTPS 改造、旧密码错误演示与状态码、篡改 userId 的水平越权、`ScoreDao.findList` 参数绑定对比、10 分钟录像时间表）；README 导航同步 | fast-forward 并入 `dev`，再由 `dev` 合并到 `main` | 已合并到 `dev` / `main`（v1.5） |
+| `feature/fix-grade-2024` | **答辩材料勘误**：答辩演示脚本开场「2023 级」更正为「2024 级」，与 README 学籍信息、学号 24 级一致；README 分支表登记 | fast-forward 并入 `dev`，再由 `dev` 合并到 `main` | 已合并到 `dev` / `main`（v1.5.1） |
 
 **为什么不删已合并的 feature 分支**：课程《设计方案》要求体现分支开发过程，删掉分支后 `git log --graph` 就看不出并行开发与 PR 合并的痕迹，评分项会丢。保留的成本只是分支列表长一点。若将来要求整洁，可批量删除已合并分支（`git branch -r --merged dev` 可列出全部候选），但**不在本轮擅自删**，因为它同时是提交过程的一部分证据。
 
