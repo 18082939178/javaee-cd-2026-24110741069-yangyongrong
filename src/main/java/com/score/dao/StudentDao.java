@@ -141,7 +141,15 @@ public class StudentDao {
     }
 
     /**
-     * 新增学生（同时创建其登录账号）
+     * 新增学生（同时创建其登录账号）。
+     *
+     * <p><b>事务说明</b>：本方法跨 t_user（先插账号、回填自增主键）与 t_student（再插档案）两张表，
+     * 必须作为一个原子操作执行，故显式开启事务：{@code setAutoCommit(false)} → 两条 INSERT →
+     * {@code commit()}；任一步抛 {@link SQLException} 时在 catch 中 {@code rollback()}，
+     * 避免出现「账号已建、学生档案没建」的半写状态（对应异常 E-12、缺陷 DEF-16 的复核项）。
+     * finally 中把 autoCommit 恢复为 true 再关闭连接，防止连接被后续请求复用时仍处于事务中。</p>
+     *
+     * @param student 学生信息，其中 studentNo 同时作为登录账号的用户名
      */
     public void insert(Student student) {
         Connection conn = null;
@@ -179,6 +187,7 @@ public class StudentDao {
             }
             throw new RuntimeException("新增学生失败（学号可能已存在）", e);
         } finally {
+            resetAutoCommit(conn);
             DBUtil.close(conn, ps);
         }
     }
@@ -206,7 +215,18 @@ public class StudentDao {
     }
 
     /**
-     * 删除学生（同时删除其登录账号与成绩）
+     * 删除学生（同时删除其成绩、学生档案与登录账号）。
+     *
+     * <p><b>事务说明</b>：本方法依次删除 t_score（该生全部成绩）→ t_student（学生档案）→
+     * t_user（登录账号）三张表，属于跨表操作，必须显式开启事务：{@code setAutoCommit(false)} →
+     * 三条 DELETE → {@code commit()}；任一步失败在 catch 中 {@code rollback()} 并重新抛出，
+     * 不允许吞掉异常造成「页面提示成功但数据还在」。finally 中恢复 autoCommit 为 true 后关闭连接。</p>
+     *
+     * <p>注意：本类只有 {@link #insert(Student)} 与 {@link #delete(Long)} 两处需要事务；
+     * 单表单语句的方法（如 {@link #update(Student)}）不开事务；课程删除
+     * {@code CourseDao.delete} 只操作单表，同样不需要事务。</p>
+     *
+     * @param id 学生记录主键 t_student.id
      */
     public void delete(Long id) {
         Connection conn = null;
@@ -239,7 +259,21 @@ public class StudentDao {
             }
             throw new RuntimeException("删除学生失败", e);
         } finally {
+            resetAutoCommit(conn);
             DBUtil.close(conn, ps);
+        }
+    }
+
+    /** 关闭连接前恢复自动提交；仅当事务被显式打开（autoCommit=false）时才需要恢复 */
+    private void resetAutoCommit(Connection conn) {
+        if (conn == null) {
+            return;
+        }
+        try {
+            if (!conn.getAutoCommit()) {
+                conn.setAutoCommit(true);
+            }
+        } catch (SQLException ignored) {
         }
     }
 

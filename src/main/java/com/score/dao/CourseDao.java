@@ -108,9 +108,15 @@ public class CourseDao {
     }
 
     /**
-     * 删除课程（只删 t_course，不再删除成绩）
-     * 调用方必须先确认该课程没有成绩：t_score.course_id 的外键会拦住带成绩的删除，
-     * 这样「有成绩的课程不可删除」（FR-15）在数据库层仍然成立。
+     * 删除课程（只删 t_course 单表单行）。
+     *
+     * <p><b>事务说明</b>：本方法不涉及跨表操作，故无需事务（{@code setAutoCommit(false)} 等一概不用）。
+     * 早期版本曾在事务内级联删除 t_score，第二轮整改已改为「有成绩拒绝删除」：
+     * 调用方 {@code CourseManageServlet.delete} 先调 {@code ScoreDao.countByCourse(id) > 0}
+     * 拦截并提示「该课程已有成绩，无法删除」（E-10 / E-CRS-02）；即使并发穿透，
+     * 外键 {@code fk_score_course} 也会阻止删除，因此数据库层限制仍然成立。</p>
+     *
+     * @param id 课程主键 t_course.id
      */
     public void delete(Long id) {
         String sql = "DELETE FROM t_course WHERE id = ?";

@@ -141,7 +141,7 @@ public class ScoreDao {
     }
 
     /**
-     * 新增成绩
+     * 新增成绩（单表单行 INSERT，不涉及跨表操作，无需事务；重复由唯一键 uk_stu_course_term 兜底）
      */
     public void insert(Score score) {
         String sql = "INSERT INTO t_score (student_id, course_id, score, term) VALUES (?, ?, ?, ?)";
@@ -163,7 +163,12 @@ public class ScoreDao {
     }
 
     /**
-     * 修改成绩
+     * 修改成绩（分数与学期）。
+     *
+     * <p><b>事务说明</b>：本方法只更新 t_score 单表单行，不涉及跨表操作，故<b>不需要事务</b>，
+     * 使用默认自动提交即可；学期变更后的重复性由调用方 {@code ScoreServlet.update} 调
+     * {@code exists()} 先行校验，并发穿透由唯一键 {@code uk_stu_course_term} 兜底（E-08）。
+     * 架构文档第 5.1 节的事务表只列 {@code StudentDao.insert} 与 {@code StudentDao.delete} 两处。</p>
      */
     public void update(Score score) {
         String sql = "UPDATE t_score SET score = ?, term = ? WHERE id = ?";
@@ -184,7 +189,7 @@ public class ScoreDao {
     }
 
     /**
-     * 删除成绩
+     * 删除成绩（单表单行 DELETE，不涉及跨表操作，无需事务）
      */
     public void delete(Long id) {
         String sql = "DELETE FROM t_score WHERE id = ?";
