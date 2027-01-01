@@ -15,7 +15,7 @@
 | 仓库地址 | https://github.com/18082939178/javaee-cd-2026-24110741069-yangyongrong |
 | 仓库命名规则 | `javaee-cd-{年份}-{学号}-{姓名拼音}` |
 | 技术基线 | Java EE 8（`javax.servlet`）+ Servlet/JSP/JSTL + JDBC + MySQL 8.0 + Tomcat 9 + Maven |
-| 当前版本 | v1.0（答辩版本） |
+| 当前版本 | v1.6（四轮评语整改完成；答辩材料见 `docs/答辩/`） |
 
 ---
 
@@ -38,7 +38,7 @@
 | 答辩 | 答辩问答手册 | `docs/答辩/答辩问答手册.md` | 质询 4 分钟追问题库（需求/架构/6 张代码走查卡/数据库事务/安全/测试/过程/AI/压力题）、评语中不成立项的固定口径、答题结构、禁忌清单、上场前自测 10 问 |
 | 答辩 | 答辩题应答稿 | `docs/答辩/答辩题应答稿.md` | 只上传视频场次的 5 道生成题逐题应答：改密调用链行号、HTTP 明文与强制 HTTPS 五层改造、旧密码错误演示与 200 状态码、篡改 userId 的水平越权演示、`ScoreDao.findList` 参数绑定前后对比、10 分钟录像时间表与录制检查 |
 | 答辩 | 答辩 PPT | `docs/答辩/答辩PPT.pptx` | 8 页，对应 6 分钟陈述与演示（封面 / 边界 / 架构 / 三条 ADR / 质量 / 演示路径 / AI 与迭代 / 结束） |
-| 迭代 | 评语回应台账 | `docs/迭代/评语回应台账.md` | 第一轮 14 条 + 第二轮 10 条评语逐条回应：问题定位 → 修改文件 → 提交号 → 是否闭环 |
+| 迭代 | 评语回应台账 | `docs/迭代/评语回应台账.md` | 第一至四轮共 43 条评语（14 + 10 + 10 + 9）逐条回应：问题定位 → 修改文件 → 提交号 → 是否闭环；含经核实不成立项的复核命令 |
 | 答辩 | AI 使用说明 | `docs/答辩/AI使用说明.md` | L1/L2/L3 分级、本项目的 AI 使用边界、未采纳建议 |
 | 总结 | 工程总结报告 | `docs/工程总结报告.md` | 目标达成、质量问题、设计取舍、可复用经验 |
 | 运维 | 部署说明 | `docs/部署说明.md` | 从零部署五步、同机多实例端口改法、11 条故障分支与验证口径 |
@@ -119,6 +119,25 @@ set DB_USER=root
 set DB_PASSWORD=你的密码
 %CATALINA_HOME%\bin\catalina.bat run
 ```
+
+写进 Tomcat 启动脚本（免每次 `set`，第三轮评语建议的「Tomcat 配置示例」）：在 `%CATALINA_HOME%\bin\setenv.bat` 里写下面三行，Tomcat 启动时自动加载；Linux / macOS 则在 `bin/setenv.sh` 用 `export` 或直接在终端导出后 `catalina.sh run`：
+
+```bat
+rem %CATALINA_HOME%\bin\setenv.bat
+set "DB_URL=jdbc:mysql://localhost:3306/student_score?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true"
+set "DB_USER=root"
+set "DB_PASSWORD=你的密码"
+```
+
+```bash
+# Linux / macOS：二选一，写进 $CATALINA_HOME/bin/setenv.sh 或终端直接 export
+export DB_URL='jdbc:mysql://localhost:3306/student_score?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true'
+export DB_USER=root
+export DB_PASSWORD='你的密码'
+$CATALINA_HOME/bin/catalina.sh run
+```
+
+> 注意：Windows 的 `setenv.bat` 必须放在 `bin` 目录且文件名固定为 `setenv.bat`；值里含 `&` 时整行要加双引号（如上），否则 `&` 会被 `cmd` 当命令分隔符截断。
 
 **方式 B（改源码常量）**：在 `src/main/java/com/score/util/DBUtil.java` 的 `DEFAULT_URL` / `DEFAULT_USERNAME` / `DEFAULT_PASSWORD` 上改，改完要重新 `mvn package`。
 
@@ -357,6 +376,7 @@ StudentScoreManager
 | `feature/defense-prep` | **答辩准备**：答辩演示脚本重写为 10 分钟 v2.0（对齐 v1.3 全部数字与口径）；新增答辩问答手册（30+ 题、6 张代码走查卡、评语不成立项口径）；答辩 PPT 8 页同步 v1.3；验证码字符集说明更正（剔除 0/O/1/I，不含 L） | fast-forward 并入 `dev`，再由 `dev` 合并到 `main` | 已合并到 `dev` / `main`（v1.4） |
 | `feature/defense-questions` | **视频答辩题应答**：新增答辩题应答稿（2026-12-30 平台生成的 5 道题：改密调用链与行号、HTTP 明文与 HTTPS 改造、旧密码错误演示与状态码、篡改 userId 的水平越权、`ScoreDao.findList` 参数绑定对比、10 分钟录像时间表）；README 导航同步 | fast-forward 并入 `dev`，再由 `dev` 合并到 `main` | 已合并到 `dev` / `main`（v1.5） |
 | `feature/fix-grade-2024` | **答辩材料勘误**：答辩演示脚本开场「2023 级」更正为「2024 级」，与 README 学籍信息、学号 24 级一致；README 分支表登记 | fast-forward 并入 `dev`，再由 `dev` 合并到 `main` | 已合并到 `dev` / `main`（v1.5.1） |
+| `feature/review-r3-r4-fix` | **第三、四轮评语整改**（以文档核对与演示准备为主，零业务代码改动）：接口清单 v0.4（导出文件名规则按 `ExportServlet.java:47` 改为 `成绩导出_<毫秒时间戳>.csv`、§3.3 示例补时间戳、验证码补「不含中文 / 干扰线固定 6 条」与行号）；需求 v0.5（边界值数据来源与录入口径、无批量导入、TC-15 编号纠偏）；数据库 v0.5（§7.2 边界值测试场景与执行顺序）；架构 v0.6（5.2 答辩落点 + §8 新增 4 行一致性证据）；测试用例集 v0.4（TC-27 备注、TC-21/TC-48 回滚对照步骤）；`01_boundary_scores.sql` 顺序注释；README 补 `setenv.bat` / Linux 环境变量示例；台账补第三、四轮 19 条；AI_LOG 实验十三 | fast-forward 并入 `dev`，再由 `dev` 合并到 `main` | 已合并到 `dev` / `main`（v1.6） |
 
 **为什么不删已合并的 feature 分支**：课程《设计方案》要求体现分支开发过程，删掉分支后 `git log --graph` 就看不出并行开发与 PR 合并的痕迹，评分项会丢。保留的成本只是分支列表长一点。若将来要求整洁，可批量删除已合并分支（`git branch -r --merged dev` 可列出全部候选），但**不在本轮擅自删**，因为它同时是提交过程的一部分证据。
 
